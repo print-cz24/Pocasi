@@ -1,0 +1,29 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>Počasí a doprava</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:#e8eef2;--fg:#14242e;--card:#fff;--sign:#0b5cad}
+@media(prefers-color-scheme:dark){:root{--bg:#101a21;--fg:#e8eef2;--card:#1b2a34}}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px sans-serif}
+#w{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+.p{background:var(--card);border-top:5px solid var(--sign);border-radius:6px;padding:10px}
+h2{font-size:15px;margin:0}
+.t{font-size:40px;font-weight:700}
+iframe{flex:1;border:0;width:100%}
+</style></head><body>
+<div id="w"></div>
+<iframe src="https://embed.waze.com/cs/iframe?zoom=11&lat=49.47&lon=17.94" title="Mapa dopravy Waze"></iframe>
+<script>
+const places=[["Hošťálková",49.355,17.87],["Nový Jičín",49.594,18.010]];
+const sky=c=>c==0?"Jasno":c<=2?"Polojasno":c==3?"Zataženo":c<=48?"Mlha":c<=57?"Mrholení":c<=67?"Déšť":c<=77?"Sněžení":c<=82?"Přeháňky":c<=86?"Sněhové přeháňky":"Bouřka";
+const boxes=places.map(([n])=>{const d=document.createElement("div");d.className="p";d.textContent=n+": načítám…";document.getElementById("w").append(d);return d});
+function update(){places.forEach(async([n,la,lo],i)=>{
+ try{
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FPrague&forecast_days=1`);
+  if(!r.ok)throw 0;
+  const j=await r.json(),c=j.current,d=j.daily;
+  boxes[i].innerHTML=`<h2>${n}</h2><div class="t">${Math.round(c.temperature_2m)} °C</div><div>${sky(c.weather_code)}, vítr ${Math.round(c.wind_speed_10m)} km/h</div><div>Dnes ${Math.round(d.temperature_2m_min[0])} až ${Math.round(d.temperature_2m_max[0])} °C</div><small>Open-Meteo.com</small>`;
+ }catch(e){boxes[i].textContent=n+": počasí se nenačetlo, zkontroluj internet."}
+})}
+update();setInterval(update,600000);
+</script></body></html>
